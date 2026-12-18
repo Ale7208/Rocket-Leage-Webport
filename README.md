@@ -17,8 +17,8 @@ This repository is based on [squidward5/rl-webport](https://github.com/squidward
 
 You can host this repository on a static web host that serves the project files without changing their paths.
 
-- **Standard version:** Serve the repository and open `index.html`. Keep the accompanying game files, fonts and folders in their original locations.
-- **Single-file version:** Open [single-file-jsdelivr.html](single-file-jsdelivr.html). This build loads its required external resources from jsDelivr, so an Internet connection is needed to retrieve files that are not already cached by the browser.
+- **Standard version:** Serve the repository and open `index.html`. Keep the `assets/` folder alongside `index.html`.
+- **Single-file version:** Open [single-file.html](single-file.html). This build loads its required external resources from jsDelivr, so an Internet connection is needed to retrieve files that are not already cached by the browser.
 
 Do not open the HTML file directly from a local `file://` path if the browser blocks required resource requests. Use a local development server or a static web host instead.
 

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rocket League web port (unofficial)</title>
-  <link rel="icon" href="https://cdn.jsdelivr.net/gh/squidward5/rl-webport@favicon-v1/favicon.ico">
+  <link rel="icon" href="https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/favicon.ico">
   <style>
     /* Clarity City (variable, 100-900), bundled with the site; make-single-file.py puts it inside the single files */
     @font-face { font-family: "Clarity City"; font-style: normal; font-weight: 100 900; font-display: swap;
-                 src: url("https://cdn.jsdelivr.net/gh/squidward5/rl-webport@font-v1/fonts/clarity-city-var.woff2") format("woff2"); }
+                 src: url("https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/fonts/clarity-city-var.woff2") format("woff2"); }
     :root { color-scheme: dark; }
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
     canvas { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; aspect-ratio: 1280 / 720; width: 100%; height: auto; outline: none; }
@@ -7002,7 +7002,7 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
         registerProcessor("uew-out", P);`;
       const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
       // a page opened from disk has an opaque origin, and Chrome won't load a worklet from its blob: URLs; a data: URL works
-      A.ctx.audioWorklet.addModule(url).catch(() => A.ctx.audioWorklet.addModule("https://cdn.jsdelivr.net/gh/squidward5/rl-webport@media-v1/uew-out.js")).then(() => {
+      A.ctx.audioWorklet.addModule(url).catch(() => A.ctx.audioWorklet.addModule("https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/uew-out.js")).then(() => {
           A.node = new AudioWorkletNode(A.ctx, "uew-out", { outputChannelCount: [2] });
           A.node.connect(A.ctx.destination);
           for (const b of A.pending) A.node.port.postMessage(b, [b.buffer]);
@@ -9955,12 +9955,12 @@ createWasm().then(() => run());
   }
 
   // gzip-compressed code parts (327 MB of code, ThinLTO -O3 build, is ~61 MB on the wire); each part is decompressed as it arrives
-  const wasmParts = ["https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.0.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.1.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.2.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.3.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.4.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.5.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.6.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.7.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.8.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.9.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.10.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.11.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.12.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.13.gz"]; // single-file.html: the cooperative-thread build
+  const wasmParts = ["https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.0.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.1.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.2.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.3.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.4.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.5.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.6.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.7.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.8.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.9.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.10.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.11.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.12.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.13.gz"]; // single-file.html: the cooperative-thread build
   // Browsers without WebGPU get WebGL 2, which only works on the page's own thread: the cooperative-thread build
   // (game-coop.js, every game thread a green thread here, switched with JSPI) and its parts; account.js loads one or
   // the other. ?gl=1 / ?gl=0 force WebGL / WebGPU. (make-single-file.py keeps this line and game-coop.js up to date.)
   const COOP = { tag: "c21", parts: 14 };
-  window.uewCoopParts = ["https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.0.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.1.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.2.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.3.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.4.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.5.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-a/r2-gz-c21/game.wasm.6.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.7.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.8.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.9.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.10.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.11.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.12.gz", "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@coop-c21-b/r2-gz-c21/game.wasm.13.gz"];
+  window.uewCoopParts = ["https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.0.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.1.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.2.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.3.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.4.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.5.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.6.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.7.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.8.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.9.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.10.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.11.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.12.gz", "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/r2-gz-c21/game.wasm.13.gz"];
   window.uewCoopGlue = `game-coop.js?v=${COOP.tag}-20261129a`;
   // Is there a WebGPU adapter this page can really use? Asked once; account.js shows the reason on the start screen
   // when it falls back to the WebGL 2 build, which is much slower (a browser can have WebGPU's API and still get no
@@ -10041,7 +10041,7 @@ createWasm().then(() => run());
         for (let attempt = 0; ; attempt++) {
           let got = 0;                                   // counted into `received` this try; rolled back if it fails
           try {
-            const response = await fetch(attempt % 2 ? name.replace(/^https:\/\/cdn\.jsdelivr\.net\/gh\/squidward5\/rl-webport@([^\/]+)\//, "https://raw.githubusercontent.com/squidward5/rl-webport/$1/") : asset(name));
+            const response = await fetch(attempt % 2 ? name.replace(/^https:\/\/cdn\.jsdelivr\.net\/gh\/Ale7208\/Rocket-Leage-Webport\/assets\//, "https://raw.githubusercontent.com/Ale7208/Rocket-Leage-Webport/main/assets/") : asset(name));
             if (!response.ok) {
               if ((response.status < 500 && attempt >= 1) || attempt >= 5) throw new Error(`HTTP ${response.status} for ${name}`);
               throw new Error("server error, retrying");
@@ -10216,7 +10216,7 @@ createWasm().then(() => run());
    browser frames have passed, so the frame is on screen underneath first. A load error stays on it, in red. */
 (() => {
   "use strict";
-  const LOGO = "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@media-v1/rocketwasm-logo.png", PORT_BY = "https://cdn.jsdelivr.net/gh/squidward5/rl-webport@media-v1/port-by.mp4";   // make-single-file.py swaps these for data: URLs
+  const LOGO = "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/rocketwasm-logo.png", PORT_BY = "https://cdn.jsdelivr.net/gh/Ale7208/Rocket-Leage-Webport/assets/port-by.mp4";   // make-single-file.py swaps these for data: URLs
 
   const css = `
     #splash { position: fixed; inset: 0; z-index: 30; background: #000; color: #fff; display: none;
