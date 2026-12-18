@@ -517,11 +517,15 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
   if (typeof ENVIRONMENT_IS_PTHREAD != "undefined" && ENVIRONMENT_IS_PTHREAD) return;   // page-side only; worker threads skip it
   const dir = Module.uewSave;
   if (!dir) return;
-  let busy = false;
+  let busy = false, flushAgain = false;
   const flush = () => {
-    if (busy) return;
+    if (busy) { flushAgain = true; return; }
     busy = true;
-    FS.syncfs(false, e => { busy = false; if (e) err(`[save] ${e}`); });
+    FS.syncfs(false, e => {
+      busy = false;
+      if (e) err(`[save] ${e}`);
+      if (flushAgain) { flushAgain = false; flush(); }
+    });
   };
   Module.preRun = [].concat(Module.preRun || []);
   Module.preRun.push(() => {
@@ -550,7 +554,9 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
         FS.writeFile(p, old + (old && !old.endsWith("\n") ? "\n" : "") + b + text + e);
       }
       removeRunDependency("uew-save");
-      setInterval(flush, 5000);
+      // Persist game progress every five minutes and whenever the page is being closed or hidden.
+      setInterval(flush, 5 * 60 * 1000);
+      addEventListener("beforeunload", flush);
       addEventListener("pagehide", flush);
       addEventListener("visibilitychange", () => { if (document.visibilityState == "hidden") flush(); });
     });
