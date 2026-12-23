@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 20
       - name: Run save and asset layout tests
-        run: node --test tests/save-runtime.test.cjs tests/assets-layout.test.cjs
+        run: node --check cache-sw.js && node --test tests/save-runtime.test.cjs tests/assets-layout.test.cjs tests/offline-service-worker.test.cjs
 
   browser-smoke:
     name: Chromium game startup smoke test
