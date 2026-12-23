@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const worker = fs.readFileSync(path.join(root, "cache-sw.js"), "utf8");
+const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("main page registers the root-scoped offline service worker before loading the game", () => {
