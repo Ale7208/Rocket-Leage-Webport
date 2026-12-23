@@ -76,7 +76,7 @@ async function networkFirst(request, cache, key, rangeKey) {
       if (rangeKey) {
         const headers = new Headers(cached.headers);
         const bytes = await cached.arrayBuffer();
-        const range = /^bytes=(\\d+)-(\\d+)$/.exec(request.headers.get("Range") || "");
+        const range = /^bytes=(\d+)-(\d+)$/.exec(request.headers.get("Range") || "");
         if (cached.status === 200 && range) {
           const from = Number(range[1]), to = Math.min(Number(range[2]) + 1, bytes.byteLength);
           if (from >= bytes.byteLength || to <= from) throw new Error("Cached resource does not contain the requested range");
@@ -135,7 +135,7 @@ self.addEventListener("fetch", event => {
         if (rangeKey) {
           const headers = new Headers(cached.headers);
           const bytes = await cached.arrayBuffer();
-          const range = /^bytes=(\\d+)-(\\d+)$/.exec(request.headers.get("Range") || "");
+          const range = /^bytes=(\d+)-(\d+)$/.exec(request.headers.get("Range") || "");
           if (cached.status === 200 && range) {
             const from = Number(range[1]), to = Math.min(Number(range[2]) + 1, bytes.byteLength);
             if (from >= bytes.byteLength || to <= from) throw new Error("Cached resource does not contain the requested range");
