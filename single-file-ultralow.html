@@ -534,6 +534,19 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
     if (!saveReady) return Promise.reject(new Error("save storage is not ready"));
     return enqueueSaveTask(syncfsNow);
   };
+  // Decode bounded Base64 slices so a full-size binary string is never
+  // allocated alongside the destination Uint8Array.
+  const decodeBase64 = b64 => {
+    const padding = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+    const output = new Uint8Array(b64.length * 3 / 4 - padding);
+    const chunkSize = 64 * 1024; // divisible by four; only the final slice may contain padding
+    let offset = 0;
+    for (let start = 0; start < b64.length; start += chunkSize) {
+      const binary = atob(b64.slice(start, start + chunkSize));
+      for (let i = 0; i < binary.length; i++) output[offset++] = binary.charCodeAt(i);
+    }
+    return output;
+  };
   // Import runs inside the same queue as autosaves. Failed writes or IDBFS
   // commits restore overwritten files and persist the rollback before rejecting.
   Module.uewImportSave = entries => {
@@ -570,7 +583,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
         await syncfsNow();
       };
       try {
-        for (const { rel, b64 } of entries) {
+        for (const [rel, b64] of entries) {
           const path = dir + "/" + rel;
           if (FS.analyzePath(path).exists) {
             const stat = FS.stat(path);
@@ -585,10 +598,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
           }
           const parent = path.slice(0, path.lastIndexOf("/"));
           ensureParent(parent);
-          const binary = atob(b64);
-          const data = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
-          FS.writeFile(path, data);
+          FS.writeFile(path, decodeBase64(b64));
         }
         await syncfsNow();
       } catch (error) {
@@ -674,9 +684,10 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
     console[k] = (...a) => { keep(a); orig(...a); };
   }
 
-  const save = (name, text, type) => {
+  const save = (name, content, type) => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type }));
+    const blob = content instanceof Blob ? content : new Blob([content], { type });
+    a.href = URL.createObjectURL(blob);
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -773,8 +784,17 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
       const root = window.Module && Module.uewSave;
       if (!root || typeof FS === "undefined") return msg("no save folder");
       try {
-        const out = {};
+        const parts = ["{"];
         let count = 0, total = 0;
+        const encodeBase64 = bytes => {
+          const parts = [];
+          const chunkSize = 32766; // divisible by three, preserving Base64 boundaries
+          for (let i = 0; i < bytes.length; i += chunkSize) {
+            const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+            parts.push(btoa(String.fromCharCode.apply(null, slice)));
+          }
+          return parts.join("");
+        };
         const walk = d => {
           for (const n of FS.readdir(d)) {
             if (n === "." || n === "..") continue;
@@ -784,22 +804,21 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
               const b = FS.readFile(p);
               const rel = p.slice(root.length + 1);
               if (!rel || rel.length > 1024 || rel.startsWith("/") || rel.includes("\\") ||
-                  rel.includes(":") || /[\u0000-\u001f\u007f]/.test(rel) ||
+                  rel.includes(":") || /[\\u0000-\\u001f\\u007f]/.test(rel) ||
                   rel.split("/").some(part => !part || part === "." || part === ".."))
                 throw new Error("save contains a path that cannot be exported safely");
               if (++count > MAX_FILES || b.length > MAX_FILE || (total += b.length) > MAX_TOTAL)
                 throw new Error("save exceeds the 500-file, 16 MB per-file or 32 MB total export limit");
-              let s = "";
-              for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
-              out[rel] = btoa(s);
+              parts.push((count > 1 ? "," : "") + JSON.stringify(rel) + ":" + JSON.stringify(encodeBase64(b)));
             }
           }
         };
         walk(root);
         if (!count) throw new Error("save folder contains no files to export");
-        const json = JSON.stringify(out);
-        if (new Blob([json]).size > MAX_JSON) throw new Error("save export exceeds 48 MB");
-        save(`uewasm-saves-${stamp()}.json`, json, "application/json");
+        parts.push("}");
+        const blob = new Blob(parts, { type: "application/json" });
+        if (blob.size > MAX_JSON) throw new Error("save export exceeds 48 MB");
+        save(`uewasm-saves-${stamp()}.json`, blob, "application/json");
         msg(`exported ${count} files`);
       } catch (e) {
         msg(`export failed: ${e.message}`);
@@ -822,7 +841,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
           throw new Error("save must contain 1–500 files");
         let total = 0;
         const seen = new Set();
-        const prepared = entries.map(([rel, b64]) => {
+        for (const [rel, b64] of entries) {
           if (typeof rel !== "string" || !rel || rel.length > 1024 ||
               rel.startsWith("/") || rel.includes("\\") || rel.includes(":") ||
               /[\u0000-\u001f\u007f]/.test(rel) ||
@@ -840,11 +859,10 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
           const byteLength = b64.length * 3 / 4 - padding;
           if (byteLength > MAX_FILE || (total += byteLength) > MAX_TOTAL)
             throw new Error("save exceeds the 16 MB per-file or 32 MB total limit");
-          return { rel, b64 };
-        });
+        }
         if (typeof Module.uewImportSave !== "function")
           throw new Error("save storage is not ready; reload and try again");
-        const imported = await Module.uewImportSave(prepared);
+        const imported = await Module.uewImportSave(entries);
         msg(`imported ${imported} validated files and saved successfully; reloading`);
         location.reload();
       } catch (e) {
