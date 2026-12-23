@@ -520,14 +520,89 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
   let busy = false, flushAgain = false;
   let saveReady = false;
   let syncQueue = Promise.resolve();
+  const enqueueSaveTask = task => {
+    const result = syncQueue.then(task);
+    syncQueue = result.catch(() => {});
+    return result;
+  };
+  const syncfsNow = () => new Promise((resolve, reject) => {
+    try {
+      FS.syncfs(false, error => error ? reject(error) : resolve());
+    } catch (error) { reject(error); }
+  });
   const syncSave = () => {
     if (!saveReady) return Promise.reject(new Error("save storage is not ready"));
-    const task = syncQueue.then(() => new Promise((resolve, reject) => {
-      try { FS.syncfs(false, resolve); }
-      catch (e) { reject(e); }
-    }));
-    syncQueue = task.catch(() => {});
-    return task;
+    return enqueueSaveTask(syncfsNow);
+  };
+  // Import runs inside the same queue as autosaves. Failed writes or IDBFS
+  // commits restore overwritten files and persist the rollback before rejecting.
+  Module.uewImportSave = entries => {
+    if (!saveReady) return Promise.reject(new Error("save storage is not ready"));
+    return enqueueSaveTask(async () => {
+      const originals = new Map();
+      const createdDirs = [];
+      let backupBytes = 0;
+      const ensureParent = parent => {
+        const parts = parent.split("/").filter(Boolean);
+        let current = "";
+        for (const part of parts) {
+          current += "/" + part;
+          try {
+            if (!FS.isDir(FS.stat(current).mode))
+              throw new Error("a save path parent is not a directory");
+          } catch (error) {
+            if (error && error.message === "a save path parent is not a directory") throw error;
+            FS.mkdir(current);
+            createdDirs.push(current);
+          }
+        }
+      };
+      const rollback = async () => {
+        for (const [path, data] of [...originals].reverse()) {
+          try {
+            if (data === null) FS.unlink(path);
+            else FS.writeFile(path, data);
+          } catch (_) {}
+        }
+        for (const path of [...createdDirs].reverse()) {
+          try { FS.rmdir(path); } catch (_) {}
+        }
+        await syncfsNow();
+      };
+      try {
+        for (const { rel, b64 } of entries) {
+          const path = dir + "/" + rel;
+          try {
+            const stat = FS.stat(path);
+            if (FS.isDir(stat.mode)) throw new Error("a save file path points to a directory");
+            const previous = FS.readFile(path);
+            backupBytes += previous.length;
+            if (backupBytes > 32 * 1024 * 1024)
+              throw new Error("existing files are too large to import safely (32 MB rollback limit)");
+            originals.set(path, previous);
+          } catch (error) {
+            if (error && (error.message === "a save file path points to a directory" ||
+                error.message === "existing files are too large to import safely (32 MB rollback limit)")) throw error;
+            originals.set(path, null);
+          }
+          const parent = path.slice(0, path.lastIndexOf("/"));
+          ensureParent(parent);
+          const binary = atob(b64);
+          const data = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
+          FS.writeFile(path, data);
+        }
+        await syncfsNow();
+      } catch (error) {
+        try { await rollback(); }
+        catch (rollbackError) {
+          throw new Error("Import failed and rollback could not be persisted: " +
+            (rollbackError && rollbackError.message ? rollbackError.message : rollbackError));
+        }
+        throw error;
+      }
+      return entries.length;
+    });
   };
   Module.uewSyncSave = syncSave;
   const flush = (queueIfBusy = false) => {
@@ -723,6 +798,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
           }
         };
         walk(root);
+        if (!count) throw new Error("save folder contains no files to export");
         const json = JSON.stringify(out);
         if (new Blob([json]).size > MAX_JSON) throw new Error("save export exceeds 48 MB");
         save(`uewasm-saves-${stamp()}.json`, json, "application/json");
@@ -768,19 +844,10 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
             throw new Error("save exceeds the 16 MB per-file or 32 MB total limit");
           return { rel, b64 };
         });
-        for (const { rel, b64 } of prepared) {
-          const bin = atob(b64);
-          const data = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
-          const p = root + "/" + rel;
-          FS.mkdirTree(p.slice(0, p.lastIndexOf("/")));
-          FS.writeFile(p, data);
-        }
-        msg(`imported ${prepared.length} validated files; saving and reloading`);
-        if (typeof Module.uewSyncSave !== "function")
+        if (typeof Module.uewImportSave !== "function")
           throw new Error("save storage is not ready; reload and try again");
-        const syncError = await Module.uewSyncSave();
-        if (syncError) return msg(`save failed: ${syncError}`);
+        const imported = await Module.uewImportSave(prepared);
+        msg(`imported ${imported} validated files and saved successfully; reloading`);
         location.reload();
       } catch (e) {
         msg(`import rejected: ${e.message}`);
