@@ -53,7 +53,6 @@ test("Cloudflare Pages redirects every previous public asset URL", () => {
 test("active HTML does not reference the removed legacy wasm directory", () => {
   const htmlFiles = [
     "index.html",
-    "single-file-jsdelivr.html",
     "single-file.html",
     "single-file-lowmem.html",
     "single-file-ultralow.html",
