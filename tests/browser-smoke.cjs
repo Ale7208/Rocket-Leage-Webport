@@ -17,10 +17,17 @@ const { chromium } = require("playwright");
         if (!response || !response.ok()) throw new Error(build + ": game page did not load successfully");
         await page.locator("#player-name").fill("CIPlayer");
         await page.locator("[data-play]").click();
-        await page.waitForFunction(() => {
-          return typeof window.Module === "object" &&
-            typeof window.Module.uewSave === "string" &&
-            typeof window.Module.uewImportSave === "function";
+        await page.waitForFunction(async () => {
+          if (typeof window.Module !== "object" ||
+              typeof window.Module.uewSave !== "string" ||
+              typeof window.Module.uewImportSave !== "function" ||
+              typeof window.Module.uewSyncSave !== "function") return false;
+          try {
+            await window.Module.uewSyncSave();
+            return true;
+          } catch (_) {
+            return false;
+          }
         }, null, { timeout: 180_000 });
         const imported = await page.evaluate(async () => {
           await Module.uewImportSave([["__ci__/save-smoke.bin", "AQIDBA=="]]);
