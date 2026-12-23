@@ -518,8 +518,10 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
   const dir = Module.uewSave;
   if (!dir) return;
   let busy = false, flushAgain = false;
+  let saveReady = false;
   let syncQueue = Promise.resolve();
   const syncSave = () => {
+    if (!saveReady) return Promise.reject(new Error("save storage is not ready"));
     const task = syncQueue.then(() => new Promise((resolve, reject) => {
       try { FS.syncfs(false, resolve); }
       catch (e) { reject(e); }
@@ -566,6 +568,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
         FS.mkdirTree(p.slice(0, p.lastIndexOf("/")));
         FS.writeFile(p, old + (old && !old.endsWith("\n") ? "\n" : "") + b + text + e);
       }
+      saveReady = true;
       removeRunDependency("uew-save");
       setInterval(flush, 5000);
       addEventListener("pagehide", () => flush(true));
@@ -702,17 +705,22 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
             if (FS.isDir(FS.stat(p).mode)) walk(p);
             else {
               const b = FS.readFile(p);
+              const rel = p.slice(root.length + 1);
+              if (!rel || rel.length > 1024 || rel.startsWith("/") || rel.includes("\\") ||
+                  rel.includes(":") || /[\u0000-\u001f\u007f]/.test(rel) ||
+                  rel.split("/").some(part => !part || part === "." || part === ".."))
+                throw new Error("save contains a path that cannot be exported safely");
               if (++count > MAX_FILES || b.length > MAX_FILE || (total += b.length) > MAX_TOTAL)
                 throw new Error("save exceeds the 500-file, 16 MB per-file or 32 MB total export limit");
               let s = "";
               for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
-              out[p.slice(root.length + 1)] = btoa(s);
+              out[rel] = btoa(s);
             }
           }
         };
         walk(root);
         const json = JSON.stringify(out);
-        if (json.length > MAX_JSON) throw new Error("save export exceeds 48 MB");
+        if (new Blob([json]).size > MAX_JSON) throw new Error("save export exceeds 48 MB");
         save(`uewasm-saves-${stamp()}.json`, json, "application/json");
         msg(`exported ${count} files`);
       } catch (e) {
@@ -751,14 +759,16 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
               b64.length > Math.ceil(MAX_FILE * 4 / 3) + 4 ||
               !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b64))
             throw new Error("save contains invalid or oversized file data");
-          const bin = atob(b64);
-          if (bin.length > MAX_FILE || (total += bin.length) > MAX_TOTAL)
+          const padding = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+          const byteLength = b64.length * 3 / 4 - padding;
+          if (byteLength > MAX_FILE || (total += byteLength) > MAX_TOTAL)
             throw new Error("save exceeds the 16 MB per-file or 32 MB total limit");
+          return { rel, b64 };
+        });
+        for (const { rel, b64 } of prepared) {
+          const bin = atob(b64);
           const data = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
-          return { rel, data };
-        });
-        for (const { rel, data } of prepared) {
           const p = root + "/" + rel;
           FS.mkdirTree(p.slice(0, p.lastIndexOf("/")));
           FS.writeFile(p, data);
