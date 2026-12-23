@@ -14,8 +14,8 @@ This repository is based on [squidward5/rl-webport](https://github.com/squidward
 
 - `index.html` and `single-file-jsdelivr.html` are small bootstraps. They fetch the current page from the port's R2 bucket (`live/page.html`) on every visit.
 - `single-file.html`, `single-file-lowmem.html` and `single-file-ultralow.html` are standalone pages. The game code and data load from R2.
-- `assets/` contains repository-hosted static media, grouped by type: icons, fonts, images, video and audio worklet code.
-- `r2-gz-c21/` is a legacy WebAssembly payload. It intentionally remains at its historical path because older jsDelivr-served pages may still request that exact URL; moving it would break those pages. New runtime payloads are served from R2.
-- The standalone HTML builds inline their splash logo and audio worklet code. They do not load the repository media files by relative paths.
+- `assets/` contains every repository-hosted static asset directly at its root: media files and the 14 legacy `game.wasm.N.gz` chunks. There are no subdirectories inside `assets/`.
+- The active HTML files in this repository do not consume the legacy `r2-gz-c21/` paths. Cloudflare Pages redirects keep those old URLs working on the Pages domain after the move.
+- jsDelivr does not process Cloudflare Pages redirects. Any external page pinned to an old jsDelivr URL must be updated to request the corresponding `assets/<filename>` path; that external page is not maintained in this repository.
 
 Unofficial fan project, not affiliated with Psyonix or Epic Games. It never asks for a password or account details.
