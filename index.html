@@ -27,7 +27,7 @@
   // Install/activate the worker before requesting the live page, so it can save this first load.
   if ("serviceWorker" in navigator && window.isSecureContext) {
     try {
-      await navigator.serviceWorker.register("./cache-sw.js", { scope: "./" });
+      await navigator.serviceWorker.register("./sw.js", { scope: "./" });
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) {
         await Promise.race([
