@@ -548,7 +548,11 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
     FS.mount(IDBFS, {}, dir);
     addRunDependency("uew-save");
     FS.syncfs(true, e => {
-      if (e) err(`[save] ${e}`);
+      if (e) {
+        err(`[save] ${e}`);
+        removeRunDependency("uew-save");
+        return; // Never write an empty in-memory save tree over data that failed to load.
+      }
       // tests: window.uewSeedFiles = { "path/under/the/save/folder": base64 } puts files in place before the game starts
       const seed = typeof window !== "undefined" && window.uewSeedFiles;
       if (seed) for (const [rel, b64] of Object.entries(seed)) {
