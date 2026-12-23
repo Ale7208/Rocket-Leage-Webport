@@ -19,8 +19,10 @@ self.addEventListener("install", event => {
     // Pre-cache the game page so the first offline revisit can still start the app shell.
     try {
       const pageResponse = await fetch(LIVE_PAGE, { mode: "cors", cache: "no-cache" });
-      if (pageResponse.ok && pageResponse.type !== "opaque")
-        await cache.put(LIVE_PAGE, pageResponse);
+      if (pageResponse.ok && pageResponse.type !== "opaque") {
+        const dataCache = await caches.open(DATA_CACHE);
+        await dataCache.put(LIVE_PAGE, pageResponse);
+      }
     } catch (_) {
       // The app shell can still install if R2 is temporarily unavailable.
     }
