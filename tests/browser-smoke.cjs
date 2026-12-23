@@ -17,21 +17,22 @@ const { chromium } = require("playwright");
         if (!response || !response.ok()) throw new Error(build + ": game page did not load successfully");
         await page.locator("#player-name").fill("CIPlayer");
         await page.locator("[data-play]").click();
-        await page.waitForFunction(async () => {
-          if (typeof window.Module !== "object" ||
-              typeof window.Module.uewSave !== "string" ||
-              typeof window.Module.uewImportSave !== "function" ||
-              typeof window.Module.uewSyncSave !== "function") return false;
-          try {
-            await window.Module.uewSyncSave();
-            return true;
-          } catch (_) {
-            return false;
-          }
+        await page.waitForFunction(() => {
+          return typeof window.Module === "object" &&
+            typeof window.Module.uewSave === "string" &&
+            typeof window.Module.uewImportSave === "function";
         }, null, { timeout: 180_000 });
         const imported = await page.evaluate(async () => {
-          await Module.uewImportSave([["__ci__/save-smoke.bin", "AQIDBA=="]]);
-          return Array.from(FS.readFile(Module.uewSave + "/__ci__/save-smoke.bin"));
+          for (let attempt = 0; attempt < 600; attempt++) {
+            try {
+              await Module.uewImportSave([["__ci__/save-smoke.bin", "AQIDBA=="]]);
+              return Array.from(FS.readFile(Module.uewSave + "/__ci__/save-smoke.bin"));
+            } catch (error) {
+              if (!error || error.message !== "save storage is not ready") throw error;
+              await new Promise(resolve => setTimeout(resolve, 250));
+            }
+          }
+          throw new Error("IDBFS did not become ready within 150 seconds");
         });
         if (imported.join(",") !== "1,2,3,4")
           throw new Error(build + ": browser save import returned unexpected bytes");
