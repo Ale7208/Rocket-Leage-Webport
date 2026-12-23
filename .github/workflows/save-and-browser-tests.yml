@@ -19,8 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run save runtime tests
-        run: node --test tests/save-runtime.test.cjs
+      - name: Run save and asset layout tests
+        run: node --test tests/save-runtime.test.cjs tests/assets-layout.test.cjs
 
   browser-smoke:
     name: Chromium game startup smoke test
