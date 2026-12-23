@@ -57,12 +57,15 @@ async function storeResponse(cache, key, response) {
 async function networkFirst(request, cache, key, rangeKey) {
   try {
     const response = await fetch(request);
+    if (!response.ok && (response.status >= 500 || response.status === 429))
+      throw new Error("Temporary upstream HTTP " + response.status);
     if (response.ok && response.type !== "opaque") {
       if (rangeKey && response.status === 206) {
         // Cache API rejects 206 responses. Store the bytes as 200 and restore 206 on replay.
         const bytes = await response.clone().arrayBuffer();
         const headers = new Headers(response.headers);
         headers.delete("Content-Length");
+        headers.delete("Vary");
         await storeResponse(cache, rangeKey,
           new Response(bytes, { status: 200, headers }));
       } else if (!rangeKey || response.status === 200) {
