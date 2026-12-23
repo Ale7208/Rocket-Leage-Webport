@@ -10,7 +10,7 @@ const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("main page registers the root-scoped offline service worker before loading the game", () => {
-  assert.match(index, /serviceWorker\.register\("\.\/cache-sw\.js",\s*\{\s*scope:\s*"\.\/"\s*\}\)/);
+  assert.match(index, /serviceWorker\.register\("\.\/sw\.js",\s*\{\s*scope:\s*"\.\/"\s*\}\)/);
   assert.ok(index.indexOf("serviceWorker.ready") < index.indexOf("fetch(PAGE_URL"));
 });
 
