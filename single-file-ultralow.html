@@ -736,9 +736,8 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
     pick.onchange = async () => {
       const f = pick.files[0];
       if (!f) return;
-      const root = Module.uewSave;
-
       try {
+        const root = window.Module && Module.uewSave;
         if (typeof root !== "string" || !root || f.size > MAX_JSON)
           throw new Error("save file is missing or exceeds 48 MB");
         const files = JSON.parse(await f.text());
