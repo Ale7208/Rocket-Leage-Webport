@@ -1,5 +1,14 @@
-# rl-webport
-my third webport. this game was a dream to make, took a week and a day to optimize, fix bugs, and remove unnecessary things, as well as adding multiplayer support.
+# Rocket League Webport
+
+## Play Online
+
+**[Play Rocket League](https://rl-webport.pages.dev)**
+
+This is the online build maintained in this repository's upstream project.
+
+An unofficial browser-based port of **Rocket League**. It runs the game through WebAssembly and renders it in a 16:9 game canvas.
+
+This repository is based on [squidward5/rl-webport](https://github.com/squidward5/rl-webport), with this copy maintained by [Ale7208](https://github.com/Ale7208).
 
 ## Files
 
