@@ -518,13 +518,26 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
   const dir = Module.uewSave;
   if (!dir) return;
   let busy = false, flushAgain = false;
-  const flush = () => {
-    if (busy) { flushAgain = true; return; }
+  let syncQueue = Promise.resolve();
+  const syncSave = () => {
+    const task = syncQueue.then(() => new Promise((resolve, reject) => {
+      try { FS.syncfs(false, resolve); }
+      catch (e) { reject(e); }
+    }));
+    syncQueue = task.catch(() => {});
+    return task;
+  };
+  Module.uewSyncSave = syncSave;
+  const flush = (queueIfBusy = false) => {
+    if (busy) { if (queueIfBusy) flushAgain = true; return; }
     busy = true;
-    FS.syncfs(false, e => {
-      busy = false;
+    syncSave().then(e => {
       if (e) err(`[save] ${e}`);
-      if (flushAgain) { flushAgain = false; flush(); }
+    }).catch(e => {
+      err(`[save] ${e && e.message ? e.message : e}`);
+    }).finally(() => {
+      busy = false;
+      if (flushAgain) { flushAgain = false; flush(true); }
     });
   };
   Module.preRun = [].concat(Module.preRun || []);
@@ -555,8 +568,8 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
       }
       removeRunDependency("uew-save");
       setInterval(flush, 5000);
-      addEventListener("pagehide", flush);
-      addEventListener("visibilitychange", () => { if (document.visibilityState == "hidden") flush(); });
+      addEventListener("pagehide", () => flush(true));
+      addEventListener("visibilitychange", () => { if (document.visibilityState == "hidden") flush(true); });
     });
   });
 })();
@@ -674,21 +687,37 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
       msg("thread list written to the log (Save log to keep it)");
     };
     // the whole save folder (game saves and settings) as one JSON file, and back
+    const MAX_JSON = 48 * 1024 * 1024, MAX_FILES = 500;
+    const MAX_FILE = 16 * 1024 * 1024, MAX_TOTAL = 32 * 1024 * 1024;
     panel.querySelector("#uewdbg-sexp").onclick = () => {
       const root = window.Module && Module.uewSave;
       if (!root || typeof FS === "undefined") return msg("no save folder");
-      const out = {};
-      const walk = d => {
-        for (const n of FS.readdir(d)) {
-          if (n === "." || n === "..") continue;
-          const p = d + "/" + n;
-          if (FS.isDir(FS.stat(p).mode)) walk(p);
-          else { const b = FS.readFile(p); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); out[p.slice(root.length + 1)] = btoa(s); }
-        }
-      };
-      walk(root);
-      save(`uewasm-saves-${stamp()}.json`, JSON.stringify(out), "application/json");
-      msg(`exported ${Object.keys(out).length} files`);
+      try {
+        const out = {};
+        let count = 0, total = 0;
+        const walk = d => {
+          for (const n of FS.readdir(d)) {
+            if (n === "." || n === "..") continue;
+            const p = d + "/" + n;
+            if (FS.isDir(FS.stat(p).mode)) walk(p);
+            else {
+              const b = FS.readFile(p);
+              if (++count > MAX_FILES || b.length > MAX_FILE || (total += b.length) > MAX_TOTAL)
+                throw new Error("save exceeds the 500-file, 16 MB per-file or 32 MB total export limit");
+              let s = "";
+              for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+              out[p.slice(root.length + 1)] = btoa(s);
+            }
+          }
+        };
+        walk(root);
+        const json = JSON.stringify(out);
+        if (json.length > MAX_JSON) throw new Error("save export exceeds 48 MB");
+        save(`uewasm-saves-${stamp()}.json`, json, "application/json");
+        msg(`exported ${count} files`);
+      } catch (e) {
+        msg(`export failed: ${e.message}`);
+      }
     };
     const pick = panel.querySelector("#uewdbg-sfile");
     panel.querySelector("#uewdbg-simp").onclick = () => pick.click();
@@ -696,8 +725,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
       const f = pick.files[0];
       if (!f) return;
       const root = Module.uewSave;
-      const MAX_JSON = 48 * 1024 * 1024, MAX_FILES = 500;
-      const MAX_FILE = 16 * 1024 * 1024, MAX_TOTAL = 32 * 1024 * 1024;
+
       try {
         if (typeof root !== "string" || !root || f.size > MAX_JSON)
           throw new Error("save file is missing or exceeds 48 MB");
@@ -736,10 +764,11 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
           FS.writeFile(p, data);
         }
         msg(`imported ${prepared.length} validated files; saving and reloading`);
-        FS.syncfs(false, e => {
-          if (e) return msg(`save failed: ${e}`);
-          location.reload();
-        });
+        if (typeof Module.uewSyncSave !== "function")
+          throw new Error("save storage is not ready; reload and try again");
+        const syncError = await Module.uewSyncSave();
+        if (syncError) return msg(`save failed: ${syncError}`);
+        location.reload();
       } catch (e) {
         msg(`import rejected: ${e.message}`);
       } finally {
@@ -9528,7 +9557,6 @@ createWasm().then(() => run());
   const query = new URLSearchParams(location.search);
   // the game code and files: straight from the R2 bucket's public address, not through the site's /assets/ Function
   // (Cloudflare's free plan stops Functions for the day after 100,000 requests, and every 1 MB block is a request).
-  // ?assets=/assets goes back to the Function route; window.UEW_ASSET_BASE sets another base
   // Game assets always come from the project's public R2 bucket; URL parameters cannot replace the origin.
   const ASSET_BASE = "https://pub-b14bfbc58a3a4e4cadd0d6491f2db5dd.r2.dev";
   const asset = path => `${ASSET_BASE}/${path}`;
