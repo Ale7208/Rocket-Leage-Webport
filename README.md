@@ -86,10 +86,10 @@ To get the latest repository files, pull the latest changes or download the repo
 
 ## Offline Mode and Limitations
 
-The standalone builds can reuse previously downloaded game data from the browser's cache, but **they still need an Internet connection the first time the required data is requested**.
+The hosted page registers a Service Worker (cache-sw.js) that stores the app shell, live game page and requested game resources from the project's R2 bucket. It tries the network first while online and uses previously cached responses when offline. Byte-range requests are cached by their exact range, allowing the game to reuse data blocks it requested earlier. The standalone HTML builds retain their own Cache Storage mechanism.
 
 - **No separate bootstrap page:** Unlike `index.html`, the standalone HTML files contain their own page and loader. This does not mean all game data is embedded in the HTML.
-- **Data is downloaded on demand:** Game files are fetched from the project's R2 storage as the game needs them. The standalone builds can cache downloaded data blocks using the browser's Cache Storage when it is available in a secure context.
+- **Data is downloaded on demand:** Game files are fetched from the project's R2 storage as the game needs them. The standalone builds can cache downloaded data blocks using the browser's Cache Storage when it is available in a secure context. The hosted page uses the Service Worker's separate offline cache.
 - **Only cached data is available offline:** Data that has not been downloaded and cached cannot be loaded without an Internet connection. Visiting the page once does not necessarily download every game file. The hosted Service Worker caches exact Range responses; a different range that was never requested may still be unavailable offline.
 - **Same browser and origin:** Cached data belongs to the browser profile and website origin that stored it. It is not automatically shared with another browser, device or copy of the page hosted on a different origin.
 - **Browser storage limits:** Offline availability depends on the browser retaining its cache. Storage quotas, private browsing, low device storage or browser cleanup may prevent caching or remove cached data.
