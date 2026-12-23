@@ -572,7 +572,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
       try {
         for (const { rel, b64 } of entries) {
           const path = dir + "/" + rel;
-          try {
+          if (FS.analyzePath(path).exists) {
             const stat = FS.stat(path);
             if (FS.isDir(stat.mode)) throw new Error("a save file path points to a directory");
             const previous = FS.readFile(path);
@@ -580,9 +580,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
             if (backupBytes > 32 * 1024 * 1024)
               throw new Error("existing files are too large to import safely (32 MB rollback limit)");
             originals.set(path, previous);
-          } catch (error) {
-            if (error && (error.message === "a save file path points to a directory" ||
-                error.message === "existing files are too large to import safely (32 MB rollback limit)")) throw error;
+          } else {
             originals.set(path, null);
           }
           const parent = path.slice(0, path.lastIndexOf("/"));
@@ -850,7 +848,7 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
         msg(`imported ${imported} validated files and saved successfully; reloading`);
         location.reload();
       } catch (e) {
-        msg(`import rejected: ${e.message}`);
+        msg(`import rejected: ${e && e.message ? e.message : String(e)}`);
       } finally {
         pick.value = "";
       }
