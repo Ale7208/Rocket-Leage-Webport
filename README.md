@@ -86,7 +86,7 @@ To get the latest repository files, pull the latest changes or download the repo
 
 ## Offline Mode and Limitations
 
-The hosted page registers a Service Worker (cache-sw.js) that stores the app shell, live game page and requested game resources from the project's R2 bucket. It tries the network first while online and uses previously cached responses when offline. Byte-range requests are cached by their exact range, allowing the game to reuse data blocks it requested earlier. The standalone HTML builds retain their own Cache Storage mechanism.
+The hosted page registers a Service Worker (sw.js) that stores the app shell, live game page and requested game resources from the project's R2 bucket. It tries the network first while online and uses previously cached responses when offline. Byte-range requests are cached by their exact range, allowing the game to reuse data blocks it requested earlier. The standalone HTML builds retain their own Cache Storage mechanism.
 
 - **No separate bootstrap page:** Unlike `index.html`, the standalone HTML files contain their own page and loader. This does not mean all game data is embedded in the HTML.
 - **Data is downloaded on demand:** Game files are fetched from the project's R2 storage as the game needs them. The standalone builds can cache downloaded data blocks using the browser's Cache Storage when it is available in a secure context. The hosted page uses the Service Worker's separate offline cache.
