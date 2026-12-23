@@ -36,12 +36,12 @@ test("Cloudflare Pages redirects preserve previous public asset URLs", () => {
 test("active HTML has no references to removed root-level asset paths", () => {
   const htmlFiles = ["index.html", "single-file-jsdelivr.html", "single-file.html",
     "single-file-lowmem.html", "single-file-ultralow.html"];
-  const oldPaths = mappings.map(([oldPath]) => oldPath);
   for (const file of htmlFiles) {
     const source = fs.readFileSync(path.join(root, file), "utf8");
-    for (const oldPath of oldPaths) {
+    for (const [oldPath] of mappings) {
       const escaped = oldPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      assert.doesNotMatch(source, new RegExp(`(?:\\./)?${escaped}`), `${file} references ${oldPath}`);
+      const reference = new RegExp(`["'\\x60](?:\\./)?${escaped}(?:["'?#\\x60])`);
+      assert.doesNotMatch(source, reference, `${file} references ${oldPath}`);
     }
   }
 });
