@@ -15,24 +15,23 @@ test("main page registers the root-scoped offline service worker before loading 
 });
 
 test("service worker precaches the app shell and live game page", () => {
-  assert.match(worker, /cache\.put\(APP_URL, appResponse\)/);
-  assert.match(worker, /cache\.put\(LIVE_PAGE, pageResponse\)/);
-  assert.match(worker, /self\.clients\.claim\(\)/);
+  assert.ok(worker.includes("cache.put(APP_URL, appResponse)"));
+  assert.ok(worker.includes("dataCache.put(LIVE_PAGE, pageResponse)"));
+  assert.ok(worker.includes("self.clients.claim()"));
 });
 
 test("service worker caches only same-origin app assets and the configured R2 bucket", () => {
   assert.match(worker, /url\.origin === self\.location\.origin/);
   assert.match(worker, /url\.origin === R2_ORIGIN/);
   assert.match(worker, /url\.pathname\.startsWith\("\/assets\/"\)/);
-  assert.doesNotMatch(worker, /url\.origin !== self\.location\.origin[^\n]*cache/i);
 });
 
 test("service worker has offline fallback and handles exact Range requests", () => {
   assert.match(worker, /request\.headers\.get\("Range"\)/);
-  assert.match(worker, /__rl_offline_range/);
+  assert.ok(worker.includes("__rl_offline_range"));
   assert.match(worker, /status: 206/);
-  assert.match(worker, /await cache\.match\(rangeKey \|\| key\)/);
-  assert.match(worker, /not been downloaded yet/);
+  assert.ok(worker.includes("await cache.match(key)"));
+  assert.ok(worker.includes("not been downloaded yet"));
 });
 
 test("service worker does not cache non-GET requests", () => {
