@@ -69,11 +69,20 @@ async function networkFirst(request, cache, key, rangeKey) {
     }
     return response;
   } catch (error) {
-    const cached = await cache.match(rangeKey || key);
+    const cached = (rangeKey && await cache.match(rangeKey)) || await cache.match(key);
     if (cached) {
       if (rangeKey) {
         const headers = new Headers(cached.headers);
-        return new Response(await cached.arrayBuffer(), { status: 206, headers });
+        const bytes = await cached.arrayBuffer();
+        const range = /^bytes=(\\d+)-(\\d+)$/.exec(request.headers.get("Range") || "");
+        if (cached.status === 200 && range) {
+          const from = Number(range[1]), to = Math.min(Number(range[2]) + 1, bytes.byteLength);
+          if (from >= bytes.byteLength || to <= from) throw new Error("Cached resource does not contain the requested range");
+          headers.set("Content-Range", "bytes " + from + "-" + (to - 1) + "/" + bytes.byteLength);
+          headers.delete("Content-Length");
+          return new Response(bytes.slice(from, to), { status: 206, headers });
+        }
+        return new Response(bytes, { status: 206, headers });
       }
       return cached;
     }
@@ -119,11 +128,20 @@ self.addEventListener("fetch", event => {
     try {
       return await networkFirst(request, cache, key, rangeKey);
     } catch (_) {
-      const cached = await cache.match(rangeKey || key);
+      const cached = (rangeKey && await cache.match(rangeKey)) || await cache.match(key);
       if (cached) {
         if (rangeKey) {
           const headers = new Headers(cached.headers);
-          return new Response(await cached.arrayBuffer(), { status: 206, headers });
+          const bytes = await cached.arrayBuffer();
+          const range = /^bytes=(\\d+)-(\\d+)$/.exec(request.headers.get("Range") || "");
+          if (cached.status === 200 && range) {
+            const from = Number(range[1]), to = Math.min(Number(range[2]) + 1, bytes.byteLength);
+            if (from >= bytes.byteLength || to <= from) throw new Error("Cached resource does not contain the requested range");
+            headers.set("Content-Range", "bytes " + from + "-" + (to - 1) + "/" + bytes.byteLength);
+            headers.delete("Content-Length");
+            return new Response(bytes.slice(from, to), { status: 206, headers });
+          }
+          return new Response(bytes, { status: 206, headers });
         }
         return cached;
       }
