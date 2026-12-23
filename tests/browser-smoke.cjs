@@ -13,6 +13,8 @@ const { chromium } = require("playwright");
       timeout: 60_000
     });
     if (!response || !response.ok()) throw new Error("Game page did not load successfully");
+    await page.locator("#player-name").fill("CIPlayer");
+    await page.locator("[data-play]").click();
     await page.waitForFunction(() => {
       return typeof window.Module === "object" &&
         typeof window.Module.uewSave === "string" &&
